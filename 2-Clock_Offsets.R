@@ -186,8 +186,19 @@ for(ins in ins_table_rows) {
                                          li78x0_plotgroups$matchvar,
                                          mst_length = MSMT_LENGTH)
 
+        # We award a 'bonus' based on a normal curve
+        # dividing by 10 produces a bonus of ~0.04 at 0 offset,
+        # 0.025 at ±60 seconds, and 0.005 at ±120 seconds.
+        # Reduce the denominator to award a stronger bonus
+        bonus <- function(x) dnorm(x = x / 60) / 10
+        # To visualize:
+        # plot(seq(-500, 500), bonus(seq(-500, 500)), xlab="Offset (s)", ylab ="R2 bonus"))
         offset_results |>
-            filter(mean_R2 == max(mean_R2)) |>
+            mutate(bonus_R2 = mean_R2 + bonus(offset)) ->
+            offset_results
+
+        offset_results |>
+            filter(bonus_R2 == max(bonus_R2)) |>
             summarise(mean_offset = mean(offset)) |>
             pull(mean_offset) ->
             alg_offset
@@ -195,10 +206,13 @@ for(ins in ins_table_rows) {
         offset_type <- "algorithmic"
 
         # Plot R2 values as a function of potential offsets
-        p_offset_results <- ggplot(offset_results, aes(x = offset, y = mean_R2)) +
-            geom_point() +
+        p_offset_results <- ggplot(offset_results, aes(x = offset)) +
+            geom_point(aes(y = mean_R2), color = "grey") +
+            geom_point(aes(y = bonus_R2)) +
             xlab("Tested clock offset (s)") +
-            ggtitle(paste(DATE_TO_PROCESS, ins_name, pl, "offset analysis; best =", alg_offset))
+            ggtitle(paste(DATE_TO_PROCESS, ins_name, pl, "offset analysis; best =", alg_offset),
+                    subtitle = paste0("Rqw R2 in grey, with bonus (",
+                                      round(bonus(0), 2), "@0) in black"))
         print(p_offset_results)
         readline("Hit <Return> to see next plot: ")
 
