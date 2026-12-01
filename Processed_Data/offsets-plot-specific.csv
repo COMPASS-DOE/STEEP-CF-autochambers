@@ -1,7 +1,7 @@
 Date,Instrument,Plot,Clock_offset,Offset_type
-2026-06-09,LI7810,Control,35,algorithmic
+2026-06-09,LI7810,Control,30,algorithmic
 2026-06-09,LI7810,Fresh,25,algorithmic
 2026-06-09,LI7810,Salt,20,algorithmic
-2026-06-09,LI7820,Control,20,manual
+2026-06-09,LI7820,Control,25,algorithmic
 2026-06-09,LI7820,Fresh,5,algorithmic
-2026-06-09,LI7820,Salt,60,manual
+2026-06-09,LI7820,Salt,55,algorithmic

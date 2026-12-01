@@ -371,6 +371,7 @@ for(ins in ins_table_rows) {
                 new_offsets
             print(new_offsets)
             collar_specific_offsets |>
+                mutate(label = as.character(label)) |>
                 bind_rows(new_offsets) ->
                 collar_specific_offsets
 

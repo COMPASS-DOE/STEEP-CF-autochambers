@@ -106,12 +106,12 @@ message("Reading ", PLOT_OFFSET_FILE)
 plot_offsets <- read_csv(PLOT_OFFSET_FILE, col_types = "Dccdc")
 message("\tPlot offset file is ", nrow(plot_offsets), " x ", ncol(plot_offsets))
 
-plot_offsets <- plot_offsets %>%
-  pivot_wider(
-    id_cols = c(Date, Plot),
-    names_from = Instrument,
-    values_from = c(Clock_offset, Offset_type),
-    names_glue = "{Instrument}_{.value}")
+# plot_offsets <- plot_offsets %>%
+#   pivot_wider(
+#     id_cols = c(Date, Plot),
+#     names_from = Instrument,
+#     values_from = c(Clock_offset, Offset_type),
+#     names_glue = "{Instrument}_{.value}")
 
 if(file.exists(COLLAR_OFFSET_FILE)) {
     message("Reading ", COLLAR_OFFSET_FILE)
@@ -122,12 +122,12 @@ if(file.exists(COLLAR_OFFSET_FILE)) {
     collar_offsets <- tibble(Date = Date(0), label = character(0), collar_offset = NA_real_)
 }
 
-collar_offsets <- collar_offsets %>%
-  pivot_wider(
-    id_cols = c(Date, label),
-    names_from = Instrument,
-    values_from = c(collar_offset),
-    names_glue = "{Instrument}_{.value}")
+# collar_offsets <- collar_offsets %>%
+#   pivot_wider(
+#     id_cols = c(Date, label),
+#     names_from = Instrument,
+#     values_from = c(collar_offset),
+#     names_glue = "{Instrument}_{.value}")
 
 ```
 
@@ -165,9 +165,10 @@ isolate_78x0_data <- function(li78x0dat, this_ins, this_start, this_offset,
             filter(TIMESTAMP >= this_start + this_offset, 
                    TIMESTAMP <= this_start + this_offset + MSMT_LENGTH,
                    Plot == this_plot, 
-                   Instrument = this_ins) |>  
+                   Instrument == this_ins) |>  
             # convert gas concentrations to µmol (CO2) or nmol (CH4)
-            mutate(
+        ifelse(this_ins == "7810",    
+        mutate(
                 CO2_umol_m2 = 
                     ffi_ppm_to_umol(CO2, 
                                     volume = this_vol,
@@ -177,13 +178,13 @@ isolate_78x0_data <- function(li78x0dat, this_ins, this_start, this_offset,
                     ffi_ppb_to_nmol(CH4, 
                                     volume = this_vol,
                                     temp = this_tair,
-                                    atm = this_pressure) / COLLAR_AREA, 
-                
+                                    atm = this_pressure) / COLLAR_AREA), 
+        mutate(
                 N2O_nmol_m2 = 
                     ffi_ppb_to_nmol(N2O, 
                                     volume = this_vol,
                                     temp = this_tair,
-                                    atm = this_pressure) / COLLAR_AREA, 
+                                    atm = this_pressure) / COLLAR_AREA)
             ) ->
             this_78x0data
         
@@ -244,10 +245,10 @@ for(i in seq_along(dates_to_process)) {
 
         # Get offset information and check for anything missing
     md_this |> 
-        left_join(plot_offsets, by = c("Plot", "Date"), 
+        left_join(plot_offsets_ins, by = c("Plot", "Date"), 
                   relationship = "many-to-one")|> 
-        left_join(collar_offsets, by = c("Date", "label"), 
-                  relationship = "many-to-one") #|> 
+        left_join(collar_offsets_ins, by = c("Date", "label", "Instrument"), 
+                  relationship = "many-to-one") |> 
         mutate(final_clock_offset = if_else(is.na(collar_offset), 
                                             Clock_offset, collar_offset),
                Flux_CO2 = NA_real_, Flux_CH4 = NA_real_, Flux_N2O = NA_real_, wx_tair = NA_real_) -> 
