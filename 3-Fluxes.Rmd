@@ -19,7 +19,7 @@ library(ggplot2)
 theme_set(theme_bw())
 library(fluxfinder)
 
-final_data <- read_parquet("C:/Users/readz/OneDrive - Smithsonian Institution/STEEP-CF-autochambers/Processed_Data/SoilFluxes_final.parquet")
+# final_data <- read_parquet("C:/Users/readz/OneDrive - Smithsonian Institution/STEEP-CF-autochambers/Processed_Data/SoilFluxes_final.parquet")
 
 RAW_DIR <- "Raw_Data/"
 
@@ -71,16 +71,16 @@ log_date <- function(date, n_metadata_rows, n_obs,
 cat("date,n_metadata_rows,n_obs,offsets_available,n_flux_success,note\n", 
     file = DATE_LOG)
 
-log_row <- function(metadata_row, date, plot, time_start, offset, tair,
-                    n_obs, co2_flux_success, ch4_flux_success, 
+log_row <- function(metadata_row, date, plot, ins, time_start, offset, tair,
+                    n_obs, co2_flux_success, ch4_flux_success, n2o_flux_success, 
                     note = "") {
     cat(metadata_row, as.character(date), plot, time_start, offset, tair,
-        n_obs, co2_flux_success, ch4_flux_success, note,
+        n_obs, co2_flux_success, ch4_flux_success, n2o_flux_success, note,
         sep = ",", file = ROW_LOG, append = TRUE)
     cat("\n", file = ROW_LOG, append = TRUE)
 }
 # Write header row in empty new file
-cat("metadata_row,date,plot,time_start,offset,tair,n_obs,co2_flux_success,ch4_flux_success,note\n",
+cat("metadata_row,date,plot,time_start,offset,tair,n_obs,co2_flux_success,ch4_flux_success,n2o_flux_success,note\n",
     file = ROW_LOG)
 ```
 
@@ -155,19 +155,21 @@ for(f in wx_files) {
 ```{r compute-fluxes-prep}
 
 # Utility function
-isolate_78x0_data <- function(li78x0dat, this_ins, this_start, this_offset,
+isolate_78x0_data <- function(li78x0dat, this_ins, this_plot, 
+                              this_start, this_offset,
                               this_vol, this_tair, this_pressure) {
     # Isolate, based on the clock offsets for this day and plot, 
     # the LI-7810 concentration data for this row of the metadata
     # table (i.e., for this label=collar and plot)
     suppressMessages({
-        li78x0dat |> 
+        this_78x0data <- li78x0dat |> 
             filter(TIMESTAMP >= this_start + this_offset, 
                    TIMESTAMP <= this_start + this_offset + MSMT_LENGTH,
                    Plot == this_plot, 
-                   Instrument == this_ins) |>  
+                   Instrument == this_ins) 
             # convert gas concentrations to µmol (CO2) or nmol (CH4)
-        ifelse(this_ins == "7810",    
+        if(this_ins == "LI7810"){
+        this_78x0data <- this_78x0data  |>
         mutate(
                 CO2_umol_m2 = 
                     ffi_ppm_to_umol(CO2, 
@@ -178,17 +180,20 @@ isolate_78x0_data <- function(li78x0dat, this_ins, this_start, this_offset,
                     ffi_ppb_to_nmol(CH4, 
                                     volume = this_vol,
                                     temp = this_tair,
-                                    atm = this_pressure) / COLLAR_AREA), 
+                                    atm = this_pressure) / COLLAR_AREA)
+        } else if (this_ins == "LI7820"){
+        this_78x0data <- this_78x0data  |> 
         mutate(
                 N2O_nmol_m2 = 
                     ffi_ppb_to_nmol(N2O, 
                                     volume = this_vol,
                                     temp = this_tair,
                                     atm = this_pressure) / COLLAR_AREA)
-            ) ->
-            this_78x0data
-        
+        } else {
+            stop("Unrecognized instrument: ", this_ins)
+        }
     })
+
     return(this_78x0data)
 }
 
@@ -205,16 +210,22 @@ There are `r length(dates_to_process)` dates to process.
 ```{r compute_fluxes}
 
 for(i in seq_along(dates_to_process)) {
-    d <- dates_to_process[1]
+    d <- dates_to_process[i]
     message(i, "/", length(dates_to_process), ": ", d)
     md_all |> 
         filter(Date == d) ->
         md_this
     message("\t", nrow(md_this), " fluxes")
     
+    #Initialize once per date
+    co2_fluxes <- list()
+    ch4_fluxes <- list()
+    n2o_fluxes <- list()
+    
     for(ins in c("LI7810", "LI7820")) {
-    this_ins <- "LI7810"
-    # this_ins <- ins
+    # this_ins <- "LI7810"
+    this_ins <- ins
+    success_count <- 0
     
     # Read the day-specific file prepared by script 1
     # Read gas concentration data: the day-specific file prepared by script 1
@@ -282,15 +293,12 @@ for(i in seq_along(dates_to_process)) {
     
     # For each date d, process each row, finding matching 78x0 data
     # (using offsets from script 2) and computing fluxes
-    co2_fluxes <- list()
-    ch4_fluxes <- list()
-    n2o_fluxes <- list()
+
     success_count <- 0
     for(msmt in seq_len(nrow(md_this_offsets))) {
         this_mdrow <- md_this_offsets$metadata_row[msmt]
         this_start <- md_this_offsets$start_time[msmt]
         this_offset <- md_this_offsets$final_clock_offset[msmt]
-        this_ins <- md_this_offsets$Instrument[msmt]
         this_plot <- md_this_offsets$Plot[msmt]
         this_collar <- md_this_offsets$label[msmt]
         this_vol <- md_this_offsets$Vtotal[msmt] / 100 ^ 3 # cm3 to m3
@@ -303,7 +311,8 @@ for(i in seq_along(dates_to_process)) {
         this_tair <- wx_thisyear$Value_MAC[which.min(abs(this_start - wx_thisyear$TIMESTAMP))]
         
         # Find the relevant 7810 data
-        this_78x0data <- isolate_78x0_data(li78x0dat, this_ins, this_start, this_offset,
+        this_78x0data <- isolate_78x0_data(li78x0dat, this_ins, this_plot, 
+                                           this_start, this_offset,
                                            this_vol, this_tair, this_pressure)
         
         if(nrow(this_78x0data) == 0) {
@@ -323,42 +332,73 @@ for(i in seq_along(dates_to_process)) {
         
         # Compute fluxes. Because of the process used in 2-Clock_Offsets.R,
         # we set don't use deadband as that's already been accounted for
+        
         co2f <- tibble()
+        ch4f <- tibble()
+        n2of <- tibble()
+        
+        co2_success <- NA
+        ch4_success <- NA
+        n2o_success <- NA
+        
+        if (this_ins == "LI7810") {
+
         try({
             co2f <- ffi_compute_fluxes(this_78x0data,
                                        group_column = NULL, 
                                        time_column = "TIMESTAMP", 
                                        gas_column = "CO2_umol_m2")
         })
-        co2_success <- ncol(co2f) > 0 & !is.na(co2f$lin_flux.estimate)
-        success_count <- success_count + co2_success
+        co2_success <- ncol(co2f) > 0 && isTRUE(!is.na(co2f$lin_flux.estimate))
         colnames(co2f) <- paste0("co2_", colnames(co2f))
-        co2_fluxes[[msmt]] <- co2f
-        
-        ch4f <- tibble()
+
         try({
             ch4f <- ffi_compute_fluxes(this_78x0data,
                                        group_column = NULL, 
                                        time_column = "TIMESTAMP", 
                                        gas_column = "CH4_nmol_m2")
         })
-        ch4_success <- ncol(ch4f) > 0 & !is.na(ch4f$lin_flux.estimate)
+        ch4_success <- ncol(ch4f) > 0 && isTRUE(!is.na(ch4f$lin_flux.estimate))
         colnames(ch4f) <- paste0("ch4_", colnames(ch4f))
-        ch4_fluxes[[msmt]] <- ch4f
+
         
-        n2of <- tibble()
+        } else if (this_ins == "LI7820") {
+
         try({
             n2of <- ffi_compute_fluxes(this_78x0data,
                                        group_column = NULL, 
                                        time_column = "TIMESTAMP", 
                                        gas_column = "N2O_nmol_m2")
         })
-        n2o_success <- ncol(n2of) > 0 & !is.na(n2of$lin_flux.estimate)
+        n2o_success <- ncol(n2of) > 0 && isTRUE(!is.na(n2of$lin_flux.estimate))
         colnames(n2of) <- paste0("n2o_", colnames(n2of))
-        n2o_fluxes[[msmt]] <- n2of
+
+        } else {
+            stop("Unrecognized instrument: ", this_ins)
+        }
         
+        
+        # Count successful gas flux calculations
+        success_count <- success_count +
+            sum(c(co2_success, ch4_success, n2o_success),
+                na.rm = TRUE)
+
+        # Store flux results with metadata row identifier
+        if (this_ins == "LI7810") {
+          co2_fluxes[[as.character(this_mdrow)]] <- co2f |>
+          mutate(metadata_row = this_mdrow)
+
+          ch4_fluxes[[as.character(this_mdrow)]] <- ch4f |>
+          mutate(metadata_row = this_mdrow)
+
+        } else if (this_ins == "LI7820") {
+        n2o_fluxes[[as.character(this_mdrow)]] <- n2of |>
+        mutate(metadata_row = this_mdrow)
+        }
+        
+        # Log info for this measurement
         log_row(metadata_row = this_mdrow,
-                date = d, plot = this_plot, 
+                date = d, plot = this_plot, ins = this_ins, 
                 time_start = as.character(this_start), 
                 offset = this_offset, 
                 tair = this_tair,
@@ -368,24 +408,48 @@ for(i in seq_along(dates_to_process)) {
                 n2o_flux_success = n2o_success)
         
         rm(co2f, ch4f, n2of)
-    } # for msmt
-    
-    # Combine CO2 and CH4 fluxes for this date, save, and log
-    bind_rows(co2_fluxes) |> 
-        bind_cols(bind_rows(ch4_fluxes)) |> 
-        bind_cols(bind_rows(n2o_fluxes)) |> 
-        mutate(metadata_row = i) ->
-        fluxes
-    message("\tsaving ", nrow(fluxes), " fluxes")
-    
-    write_parquet(fluxes, file.path(TEMP_FLUX_DIR, paste0(gsub("-", "", d), ".parquet")))
+    } ##End msmt loop
     
     log_date(date = d, 
              n_metadata_rows = nrow(md_this),
              n_obs = nrow(li78x0dat), 
              offsets_available = TRUE, 
              n_flux_success = success_count)
-} } # for i
+    
+} ##End instrument loop
+    
+# Combine all gases for this date
+fluxes <- tibble(metadata_row = md_this$metadata_row)
+
+all_gas_fluxes <- list(
+    CO2 = co2_fluxes,
+    CH4 = ch4_fluxes,
+    N2O = n2o_fluxes
+)
+
+for(gas in names(all_gas_fluxes)) {
+
+    gas_data <- bind_rows(all_gas_fluxes[[gas]])
+
+    message("Joining ", gas, ": ", nrow(gas_data), " rows")
+
+    if (nrow(gas_data) == 0) {
+    message("No ", gas, " flux results for ", d)
+    next
+    }
+    
+    fluxes <- fluxes |>
+            left_join(gas_data,
+                      by = "metadata_row",
+                      relationship = "one-to-one")
+    }
+    
+    message("\tsaving ", nrow(fluxes), " fluxes")
+    
+    write_parquet(fluxes, file.path(TEMP_FLUX_DIR, paste0(gsub("-", "", d), ".parquet")))
+    
+    } ##End date loop
+
 ```
 
 ## Final outputs
@@ -403,6 +467,11 @@ for(f in fluxfiles) {
 }
 
 fluxes <- bind_rows(fluxes)
+
+##Check for duplicates
+fluxes %>%
+    count(metadata_row) %>%
+    filter(n > 1)
 
 ggplot(fluxes, aes(co2_lin_flux.estimate)) + geom_histogram(bins = 30) +
     xlab(paste("co2_lin_flux.estimate (µmol/m2/s"))
