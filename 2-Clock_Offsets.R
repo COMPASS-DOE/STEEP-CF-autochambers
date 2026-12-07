@@ -19,8 +19,9 @@ library(arrow)
 
 MSMT_LENGTH <- 90
 
-DATE_TO_PROCESS <- ymd("2024-06-14")
+DATE_TO_PROCESS <- ymd("2024-06-01")
 ##For 2024, the week of the event was 20240610-20240614
+##One week before and after would be 20240601-20240622
 
 RAW_DIR <- "Raw_Data/"
 PROCESSED_DIR <- "Processed_Data"

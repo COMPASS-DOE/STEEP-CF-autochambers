@@ -168,10 +168,15 @@ isolate_7810_data <- function(li7810dat, this_start, this_offset,
     return(this_7810data)
 }
 
+##Process all dates that have been prepped
 dates_to_process <- unique(md_all$Date)
+
+##Process and select range of dates
+dates_to_process <- seq(from = as.Date("2024-06-02"), to = as.Date("2024-06-10"), by = "day")
+
 # TESTING ONLY -- do just one date
 # Comment this out for real use!
-dates_to_process <- ymd("2026-06-09") 
+# dates_to_process <- ymd("2024-06-02") 
 ```
 
 There are `r length(dates_to_process)` dates to process.
@@ -213,8 +218,10 @@ for(i in seq_along(dates_to_process)) {
                   relationship = "many-to-one") |> 
         mutate(final_clock_offset = if_else(is.na(collar_offset), 
                                             Clock_offset, collar_offset),
-               Flux_CO2 = NA_real_, Flux_CH4 = NA_real_, wx_tair = NA_real_) -> 
-        md_this_offsets
+               Flux_CO2 = NA_real_, Flux_CH4 = NA_real_, wx_tair = NA_real_) |> 
+        dplyr::filter(label != "SALT") -> 
+        
+      md_this_offsets
     
     if(any(is.na(md_this_offsets$final_clock_offset))) {
         md_this_offsets |> 
