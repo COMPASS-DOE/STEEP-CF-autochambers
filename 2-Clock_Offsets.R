@@ -19,7 +19,7 @@ library(arrow)
 
 MSMT_LENGTH <- 90
 
-DATE_TO_PROCESS <- ymd("2024-06-10")
+DATE_TO_PROCESS <- ymd("2024-06-14")
 ##For 2024, the week of the event was 20240610-20240614
 
 RAW_DIR <- "Raw_Data/"
@@ -393,6 +393,4 @@ for(pl in plots) {
     # TODO: offer to adjust measurement length?
 
 } # for pl
-
-message("All done")
 

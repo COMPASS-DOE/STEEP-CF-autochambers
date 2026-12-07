@@ -5,3 +5,15 @@ Date,Plot,Clock_offset,Offset_type
 2024-06-10,Control,-15,manual
 2024-06-10,Fresh,10,manual
 2024-06-10,Salt,20,algorithmic
+2024-06-11,Control,-90,algorithmic
+2024-06-11,Salt,15,algorithmic
+2024-06-11,Fresh,10,algorithmic
+2024-06-12,Control,-90,algorithmic
+2024-06-12,Salt,15,algorithmic
+2024-06-12,Fresh,25,manual
+2024-06-13,Control,-90,algorithmic
+2024-06-13,Fresh,60,algorithmic
+2024-06-13,Salt,15,algorithmic
+2024-06-14,Control,-90,algorithmic
+2024-06-14,Fresh,60,algorithmic
+2024-06-14,Salt,15,algorithmic
