@@ -361,7 +361,7 @@ ggplot(fluxes, aes(co2_lin_flux.estimate)) + geom_histogram(bins = 30) +
 ggplot(fluxes, aes(co2_lin_r.squared)) + geom_histogram(bins = 30)
 
 ggplot(fluxes, aes(ch4_lin_flux.estimate)) + geom_histogram(bins = 30) +
-    xlab(paste("co2_lin_flux.estimate (nmol/m2/s"))
+    xlab(paste("ch4_lin_flux.estimate (nmol/m2/s"))
 
 ggplot(fluxes, aes(ch4_lin_r.squared)) + geom_histogram(bins = 30)
 
