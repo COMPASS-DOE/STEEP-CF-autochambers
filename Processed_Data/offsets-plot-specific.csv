@@ -1,7 +1,4 @@
 Date,Plot,Clock_offset,Offset_type
-2026-06-09,Control,35,algorithmic
-2026-06-09,Fresh,25,algorithmic
-2026-06-09,Salt,20,algorithmic
 2024-06-11,Control,-90,algorithmic
 2024-06-11,Salt,15,algorithmic
 2024-06-11,Fresh,10,algorithmic
@@ -68,3 +65,6 @@ Date,Plot,Clock_offset,Offset_type
 2024-06-01,Fresh,25,manual
 2024-06-01,Control,20,algorithmic
 2024-06-01,Salt,15,algorithmic
+2026-06-09,Control,35,algorithmic
+2026-06-09,Fresh,20,manual
+2026-06-09,Salt,20,algorithmic
