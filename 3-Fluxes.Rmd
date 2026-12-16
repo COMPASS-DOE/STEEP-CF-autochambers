@@ -105,31 +105,26 @@ message("Metadata file is ", nrow(md_all), " x ", ncol(md_all))
 message("\tDate range: ", min(md_all$Date), " to ", max(md_all$Date))
 
 message("Reading ", PLOT_OFFSET_FILE)
-plot_offsets <- read_csv(PLOT_OFFSET_FILE, col_types = "Dccdc")
+plot_offsets <- read_csv(PLOT_OFFSET_FILE, col_types = cols(
+  Date = col_date(), 
+  Instrument = col_character(), 
+  Plot = col_character(), 
+  Clock_offset = col_double(), 
+  Offset_type = col_character()))
 message("\tPlot offset file is ", nrow(plot_offsets), " x ", ncol(plot_offsets))
-
-# plot_offsets <- plot_offsets %>%
-#   pivot_wider(
-#     id_cols = c(Date, Plot),
-#     names_from = Instrument,
-#     values_from = c(Clock_offset, Offset_type),
-#     names_glue = "{Instrument}_{.value}")
 
 if(file.exists(COLLAR_OFFSET_FILE)) {
     message("Reading ", COLLAR_OFFSET_FILE)
-    collar_offsets <- read_csv(COLLAR_OFFSET_FILE, col_types = "Dccd")
+    collar_offsets <- read_csv(COLLAR_OFFSET_FILE, col_types = cols(
+      Date = col_date(), 
+      Instrument = col_character(), 
+      label = col_character(), 
+      collar_offset = col_double()))
     message("\tCollar offset file is ", nrow(collar_offsets), " x ", ncol(collar_offsets))
 } else {
     message("No collar offset file")
     collar_offsets <- tibble(Date = Date(0), label = character(0), collar_offset = NA_real_)
 }
-
-# collar_offsets <- collar_offsets %>%
-#   pivot_wider(
-#     id_cols = c(Date, label),
-#     names_from = Instrument,
-#     values_from = c(collar_offset),
-#     names_glue = "{Instrument}_{.value}")
 
 ```
 
@@ -202,7 +197,7 @@ isolate_78x0_data <- function(li78x0dat, this_ins, this_plot,
 dates_to_process <- unique(md_all$Date)
 # TESTING ONLY -- do just one date
 # Comment this out for real use!
-dates_to_process <- ymd("2026-06-09") 
+# dates_to_process <- ymd("2026-06-09") 
 ```
 
 There are `r length(dates_to_process)` dates to process.
