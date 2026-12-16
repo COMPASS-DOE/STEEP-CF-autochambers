@@ -43,7 +43,12 @@ PROCESSED_FILE_FINAL <-
 PLOT_OFFSET_FILE <- file.path(PROCESSED_DIR, "offsets-plot-specific.csv")
 if(file.exists(PLOT_OFFSET_FILE)) {
     message("Reading ", PLOT_OFFSET_FILE)
-    plot_offsets <- read_csv(PLOT_OFFSET_FILE, col_types = "Dccdc")
+    plot_offsets <- read_csv(PLOT_OFFSET_FILE, col_types = cols(
+      Date = col_date(format = "%m/%d/%Y"), 
+      Instrument = col_character(), 
+      Plot = col_character(), 
+      Clock_offset = col_double(), 
+      Offset_type = col_character()))
 } else {
     message("Creating new ", PLOT_OFFSET_FILE)
     plot_offsets <- tibble()
@@ -52,7 +57,11 @@ if(file.exists(PLOT_OFFSET_FILE)) {
 COLLAR_OFFSET_FILE <- file.path(PROCESSED_DIR, "offsets-collar-specific.csv")
 if(file.exists(COLLAR_OFFSET_FILE)) {
     message("Reading ", COLLAR_OFFSET_FILE)
-    collar_specific_offsets <- read_csv(COLLAR_OFFSET_FILE, col_types = "Dcd")
+    collar_specific_offsets <- read_csv(COLLAR_OFFSET_FILE, col_types = cols(
+      Date = col_date(format = "%m/%d/%Y"), 
+      Instrument = col_character(), 
+      label = col_character(), 
+      collar_offset = col_double()))
 } else {
     message("Creating new ", COLLAR_OFFSET_FILE)
     collar_specific_offsets <- tibble()
