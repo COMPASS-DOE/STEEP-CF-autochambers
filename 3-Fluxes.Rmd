@@ -1,6 +1,6 @@
 ---
 title: "1-Fluxes"
-author: "Ben Bond-Lamberty"
+author: "Zoe Read"
 date: "`r Sys.Date()`"
 output:
   html_document:
@@ -18,6 +18,8 @@ library(arrow)
 library(ggplot2)
 theme_set(theme_bw())
 library(fluxfinder)
+# If the fluxfinder messages are annoying, uncomment following line
+# options(fluxfinder.quiet = TRUE)
 
 # final_data <- read_parquet("C:/Users/readz/OneDrive - Smithsonian Institution/STEEP-CF-autochambers/Processed_Data/SoilFluxes_final.parquet")
 
@@ -67,7 +69,7 @@ log_date <- function(date, n_metadata_rows, n_obs,
         sep = ",", file = DATE_LOG, append = TRUE)
     cat("\n", file = DATE_LOG, append = TRUE)
 }
-# Write header row in empty new file
+# Write header row in empty new date log file
 cat("date,n_metadata_rows,n_obs,offsets_available,n_flux_success,note\n", 
     file = DATE_LOG)
 
@@ -79,7 +81,7 @@ log_row <- function(metadata_row, date, plot, ins, time_start, offset, tair,
         sep = ",", file = ROW_LOG, append = TRUE)
     cat("\n", file = ROW_LOG, append = TRUE)
 }
-# Write header row in empty new file
+# Write header row in empty new row log file
 cat("metadata_row,date,plot,time_start,offset,tair,n_obs,co2_flux_success,ch4_flux_success,n2o_flux_success,note\n",
     file = ROW_LOG)
 ```
@@ -262,7 +264,8 @@ for(i in seq_along(dates_to_process)) {
                   relationship = "many-to-one") |> 
         mutate(final_clock_offset = if_else(is.na(collar_offset), 
                                             Clock_offset, collar_offset),
-               Flux_CO2 = NA_real_, Flux_CH4 = NA_real_, Flux_N2O = NA_real_, wx_tair = NA_real_) -> 
+               Flux_CO2 = NA_real_, Flux_CH4 = NA_real_, Flux_N2O = NA_real_, 
+               wx_tair = NA_real_) -> 
         md_this_offsets
     
     if(any(is.na(md_this_offsets$final_clock_offset))) {
@@ -304,7 +307,7 @@ for(i in seq_along(dates_to_process)) {
         this_vol <- md_this_offsets$Vtotal[msmt] / 100 ^ 3 # cm3 to m3
         this_pressure <- md_this_offsets$Pressure[msmt] * 1000 # kPa to Pa
         if(is.na(this_pressure)){
-          this_pressure <- 101325
+          this_pressure <- 101325 # Pa
           }
         
         # Find the air temperature corresponding to these data
@@ -385,15 +388,15 @@ for(i in seq_along(dates_to_process)) {
 
         # Store flux results with metadata row identifier
         if (this_ins == "LI7810") {
-          co2_fluxes[[as.character(this_mdrow)]] <- co2f |>
-          mutate(metadata_row = this_mdrow)
-
-          ch4_fluxes[[as.character(this_mdrow)]] <- ch4f |>
-          mutate(metadata_row = this_mdrow)
-
+            co2_fluxes[[as.character(this_mdrow)]] <- co2f |>
+                mutate(metadata_row = this_mdrow)
+            
+            ch4_fluxes[[as.character(this_mdrow)]] <- ch4f |>
+                mutate(metadata_row = this_mdrow)
+            
         } else if (this_ins == "LI7820") {
-        n2o_fluxes[[as.character(this_mdrow)]] <- n2of |>
-        mutate(metadata_row = this_mdrow)
+            n2o_fluxes[[as.character(this_mdrow)]] <- n2of |>
+                mutate(metadata_row = this_mdrow)
         }
         
         # Log info for this measurement
@@ -491,8 +494,6 @@ ggplot(fluxes, aes(n2o_lin_r.squared)) + geom_histogram(bins = 30)
 message("Writing ", FINAL_FLUX_FILE)
 write_parquet(fluxes, FINAL_FLUX_FILE)
 ```
-
-
 
 ## Reproducibility
 
