@@ -194,10 +194,13 @@ isolate_78x0_data <- function(li78x0dat, this_ins, this_plot,
     return(this_78x0data)
 }
 
-dates_to_process <- unique(md_all$Date)
+dates_to_process <- md_all %>%
+  filter(!Date %in% as.Date(c("2024-06-10"))) %>% ##The fluxes were off for this day specifically, used 30 sec msmt length for this day
+  pull(Date) %>%
+  unique()
 # TESTING ONLY -- do just one date
 # Comment this out for real use!
-# dates_to_process <- ymd("2026-06-09") 
+# dates_to_process <- ymd("2024-06-10") 
 ```
 
 There are `r length(dates_to_process)` dates to process.
@@ -420,7 +423,8 @@ for(i in seq_along(dates_to_process)) {
 fluxes <- tibble(metadata_row = md_this$metadata_row, 
                  collar = md_this$label,
                  plot = md_this$Plot,
-                 treatment = md_this$Treatment)
+                 treatment = md_this$Treatment, 
+                 group = md_this$Group)
 
 all_gas_fluxes <- list(
     CO2 = co2_fluxes,
@@ -468,7 +472,7 @@ for(f in fluxfiles) {
 }
 
 fluxes <- bind_rows(fluxes) %>%
-   filter(!if_all(5:ncol(.), is.na)) ##remove data where fluxes were not calculated
+   filter(!if_all(6:ncol(.), is.na)) ##remove data where fluxes were not calculated
 
 ##Check for duplicates
 fluxes %>%
