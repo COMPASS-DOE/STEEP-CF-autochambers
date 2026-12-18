@@ -35,6 +35,7 @@ message("Available instruments to match: ",
 
 RAW_DIR <- "Raw_Data/"
 PROCESSED_DIR <- "Processed_Data"
+GRAPH_DIR <- "Processed_Data/offset_graphs"
 
 PROCESSED_FILE_FINAL <-
     file.path(PROCESSED_DIR, "SoilFluxes_8100_Metadata_processed_final.parquet")
@@ -227,7 +228,7 @@ for(ins in ins_table_rows) {
 
         # Save
         DATE_NO_DASHES <- gsub("-", "", DATE_TO_PROCESS)
-        pfn <- file.path(PROCESSED_DIR,
+        pfn <- file.path(GRAPH_DIR,
                          paste0(DATE_NO_DASHES, "_", ins_name, "_", pl, "_alloffsets.pdf"))
         message("Saving ", pfn)
         ggsave(pfn, width = 8, height = 5)

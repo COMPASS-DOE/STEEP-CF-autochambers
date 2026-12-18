@@ -417,7 +417,10 @@ for(i in seq_along(dates_to_process)) {
 } ##End instrument loop
     
 # Combine all gases for this date
-fluxes <- tibble(metadata_row = md_this$metadata_row)
+fluxes <- tibble(metadata_row = md_this$metadata_row, 
+                 collar = md_this$label,
+                 plot = md_this$Plot,
+                 treatment = md_this$Treatment)
 
 all_gas_fluxes <- list(
     CO2 = co2_fluxes,
@@ -464,7 +467,8 @@ for(f in fluxfiles) {
     fluxes[[f]] <- read_parquet(f)
 }
 
-fluxes <- bind_rows(fluxes)
+fluxes <- bind_rows(fluxes) %>%
+   filter(!if_all(5:ncol(.), is.na)) ##remove data where fluxes were not calculated
 
 ##Check for duplicates
 fluxes %>%
