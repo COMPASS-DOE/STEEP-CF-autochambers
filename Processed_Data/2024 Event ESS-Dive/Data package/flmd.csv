@@ -1,0 +1,3 @@
+"file_name","file_description","standard","file_version","data_orientation","header_rows","column_or_row_name_position","notes"
+"COMPASS_TEMPEST_Autochamber_Soil_Fluxes_2024_Event.csv","Soil flux autochamber data taken from COMPASS TEMPEST site around 2024 flooding even","","","horizontal","1","1",""
+"dd.csv","Data dictionary file for soil flux autochamber data files describing each column in the dataset","","","horizontal","1","1",""

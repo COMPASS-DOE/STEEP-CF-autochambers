@@ -1,5 +1,5 @@
 ---
-title: "1-Fluxes"
+title: "3-Fluxes"
 author: "Zoe Read"
 date: "`r Sys.Date()`"
 output:
@@ -95,6 +95,8 @@ read_parquet(PROCESSED_FILE_FINAL) |>
            end_time = ymd_hms(end_time, tz = "EST"),
            Vtotal = as.numeric(Vtotal)) ->
     md_all
+
+sel <- md_all %>% filter(label == "Fresh")
 message("\tMetadata file is ", nrow(md_all), " x ", ncol(md_all))
 message("\tRemoving empty dates")
 md_all |> 
@@ -200,7 +202,7 @@ dates_to_process <- md_all %>%
   unique()
 # TESTING ONLY -- do just one date
 # Comment this out for real use!
-# dates_to_process <- ymd("2024-06-10") 
+dates_to_process <- ymd("2024-06-01") 
 ```
 
 There are `r length(dates_to_process)` dates to process.
@@ -223,8 +225,8 @@ for(i in seq_along(dates_to_process)) {
     n2o_fluxes <- list()
     
     for(ins in c("LI7810", "LI7820")) {
-    # this_ins <- "LI7810"
-    this_ins <- ins
+    this_ins <- "LI7810"
+    # this_ins <- ins
     success_count <- 0
     
     # Read the day-specific file prepared by script 1
@@ -278,7 +280,7 @@ for(i in seq_along(dates_to_process)) {
                  offsets_available = FALSE, n_flux_success = 0,
                 note = paste("No clock offset for plots", 
                              paste(missing_plots, collapse = " ")))
-        next
+        # next - commenting this out because if any flux doesn't have an offset this would skip the entire date
     }
     
     message("\tloading air temperature data")
@@ -489,13 +491,16 @@ ggplot(fluxes, aes(ch4_lin_flux.estimate)) + geom_histogram(bins = 30) +
 
 ggplot(fluxes, aes(ch4_lin_r.squared)) + geom_histogram(bins = 30)
 
-ggplot(fluxes, aes(n2o_lin_flux.estimate)) + geom_histogram(bins = 30) +
-    xlab(paste("n2o_lin_flux.estimate (nmol/m2/s"))
-
-ggplot(fluxes, aes(n2o_lin_r.squared)) + geom_histogram(bins = 30)
+# ggplot(fluxes, aes(n2o_lin_flux.estimate)) + geom_histogram(bins = 30) +
+#     xlab(paste("n2o_lin_flux.estimate (nmol/m2/s"))
+# 
+# ggplot(fluxes, aes(n2o_lin_r.squared)) + geom_histogram(bins = 30)
 
 message("Writing ", FINAL_FLUX_FILE)
 write_parquet(fluxes, FINAL_FLUX_FILE)
+
+fluxes_2024 <- fluxes %>% 
+    filter(co2_TIMESTAMP < "2025-01-01 00:00:00")
 ```
 
 ## Reproducibility
