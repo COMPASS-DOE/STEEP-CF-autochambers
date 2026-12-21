@@ -63,7 +63,8 @@ co2br <- ggplot(dat, aes(co2_TIMESTAMP, co2_lin_flux.estimate, color = co2_lin_r
   ) + 
   theme(panel.spacing = unit(1, "lines")) + 
   ylab("CO2 flux (µmol/m2/s)") + 
-  theme(legend.position = "bottom")
+  theme(legend.position = "bottom") +
+  labs(color = "CO2 linear r squared")
 co2br
 
 
@@ -82,7 +83,8 @@ ch4br <- ggplot(dat, aes(ch4_TIMESTAMP, ch4_lin_flux.estimate, color = ch4_lin_r
   ) + 
   theme(panel.spacing = unit(1, "lines")) + 
   ylab("CH4 flux (nmol/m2/s)") + 
-  theme(legend.position = "bottom")
+  theme(legend.position = "bottom") +
+  labs(color = "CH4 linear r squared")
 ch4br
 
 ```
@@ -119,7 +121,6 @@ co2br <- ggplot(dat, aes(co2_TIMESTAMP, co2_lin_flux.estimate, color = as.charac
   geom_hline(yintercept = 0) + 
   labs(title= "7810 Auto Chamber Data", x=" ") +
   ylab(expression(paste( CO [2], " Flux (μmol m"^-2* " s"^-1*")"))) +
-  theme(legend.title = element_blank()) + 
   theme(axis.text.x = element_text(angle = 45, hjust = 1, vjust = 1)) + 
   theme(axis.title.x = element_text(size=12), axis.text = element_text(size=10),
         axis.title.y = element_text(size=12), legend.text=element_text(size=10),
@@ -128,7 +129,8 @@ co2br <- ggplot(dat, aes(co2_TIMESTAMP, co2_lin_flux.estimate, color = as.charac
   scale_x_datetime(
     date_breaks = "1 day",      # Sets the interval for the breaks
     date_labels = "%b %d"         # Formats the timestamp display
-  ) 
+  ) +
+  labs(color = "Collar")
 co2br
 ```
 
@@ -148,7 +150,6 @@ ch4br <- ggplot(dat, aes(ch4_TIMESTAMP, ch4_lin_flux.estimate, color = as.charac
     geom_hline(yintercept = 0) + 
   labs(title= "7810 Auto Chamber Data", x=" ") +
   ylab(expression(paste( CH [4], " Flux (nmol m"^-2* " s"^-1*")"))) +
-  theme(legend.title = element_blank()) + 
   theme(axis.text.x = element_text(angle = 45, hjust = 1, vjust = 1)) + 
   theme(axis.title.x = element_text(size=12), axis.text = element_text(size=10),
         axis.title.y = element_text(size=12), legend.text=element_text(size=10),
@@ -157,7 +158,8 @@ ch4br <- ggplot(dat, aes(ch4_TIMESTAMP, ch4_lin_flux.estimate, color = as.charac
   scale_x_datetime(
     date_breaks = "1 day",      # Sets the interval for the breaks
     date_labels = "%b %d"         # Formats the timestamp display
-  )
+  ) +
+  labs(color = "Collar")
 ch4br
 
 ```
