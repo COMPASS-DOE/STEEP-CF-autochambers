@@ -36,16 +36,17 @@ final_data <- read_parquet("../SoilFluxes_final.parquet")
 
 ##Separate by year for ESS-DIVE 
 final_data_2024_event <- final_data %>% 
-  filter(co2_TIMESTAMP > "2024-06-09 00:00:00") %>% 
+  filter(co2_TIMESTAMP > "2024-06-01 00:00:00") %>% 
   filter(co2_TIMESTAMP < "2024-06-23 00:00:00") %>% 
   mutate(Project = "COMPASS: TEMPEST", 
          Region = "CB", 
          Year = year(co2_TIMESTAMP), 
          Month = month(co2_TIMESTAMP), 
          Day = day(co2_TIMESTAMP), 
-         Plot = plot, 
+         Treatment = str_replace(treatment, "1 µm", "1 um"), 
+         Treatment = str_replace(Treatment, "45 µm", "45 um")) %>% 
+  rename(Plot = plot, 
          Collar = collar, 
-         Treatment = treatment, 
          Group = group) %>% 
   select("Project", "Region", "Year", "Month", "Day", "Plot", "Collar", "Treatment", "Group", 
          
@@ -61,26 +62,18 @@ final_data_2024_event <- final_data %>%
          "co2_lin_flux.estimate", "co2_lin_AIC", "co2_lin_flux.std.error", "co2_lin_int.estimate", "co2_lin_int.std.error", 
          "co2_lin_p.value", "co2_lin_r.squared", "co2_lin_RMSE", 
          "co2_rob_flux.estimate", "co2_rob_AIC",  "co2_rob_converged", "co2_rob_flux.std.error", "co2_rob_RMSE", 
-         "co2_poly_AIC", "co2_poly_r.squared", "co2_poly_RMSE", 
-         
-         "n2o_TIMESTAMP", "n2o_TIMESTAMP_min", "n2o_TIMESTAMP_max", 
-         "n2o_HM81_flux.estimate", "n2o_HM81_AIC", "n2o_HM81_p.value", "n2o_HM81_r.squared", "n2o_HM81_RMSE", 
-         "n2o_lin_flux.estimate", "n2o_lin_AIC", "n2o_lin_flux.std.error", "n2o_lin_int.estimate", "n2o_lin_int.std.error", 
-         "n2o_lin_p.value", "n2o_lin_r.squared", "n2o_lin_RMSE", 
-         "n2o_rob_flux.estimate", "n2o_rob_AIC", "n2o_rob_converged", "n2o_rob_flux.std.error", "n2o_rob_RMSE", 
-         "n2o_poly_AIC", "n2o_poly_r.squared", "n2o_poly_RMSE")
+         "co2_poly_AIC", "co2_poly_r.squared", "co2_poly_RMSE")
 
 ##Write out annual data files
 write.csv(final_data_2024_event, "Data package/COMPASS_TEMPEST_Autochamber_Soil_Fluxes_2024_Event.csv", row.names = FALSE)
-
 ```
 
 
 ## Create dd file
-```{#r make metadata, include = FALSE}
+```{r make metadata, include = FALSE}
 
 #pull the column names from the all_dat1 dataframe and create a new dataframe with them
-dd <- data.frame(column_or_row_name = colnames(final_data))
+dd <- data.frame(column_or_row_name = colnames(final_data_2024_event))
 # dd$column_or_row_name
 
 dd$Unit <- ""
@@ -93,18 +86,17 @@ dd$Instrument_ifapplicable <- ""
 
 dd$Definition <- c(      "Project name",
                          "Region samples originated from: CB = Chesapeake Bay",
-                         "Sample ID of flux measurement (SiteCode_Plot_Replicate_YYYYMM)", 
                          "Year (YYYY) of sample collection",
                          "Month (MM) of sample collection",
                          "Day (DD) of sample collection",
-                         "Site Code identifier for sampling transect location (GCW, SWH, MSM, GWI), see dataset locations for coordinates",
-                         "Plot within space-for-time transect (UP=Upland, SWAMP=Swamp, TR=Transition, WC=Wetland Center)",
-                         "Replicate flux collar number (#1-5)", 
-                         "Flux replicate; the smartchamber measures fluxes twice in a row at each location (#1,2)", 
+                         "Sampling plot (F = Freshwater, S = Saltwater, C = Control)",
+                         "Replicate flux collar number", 
+                         "TEMPESTX root treatment (1 um mesh, 45 um mesh, disturbance, control)", 
+                         "Collar group", 
                          
-                         "Average timestamp over which the flux was computed", 
-                         "Minimum timestamp over which the flux was computed", 
-                         "Maximum timestamp over which the flux was computed", 
+                         "Average timestamp over which the methane flux was computed", 
+                         "Minimum timestamp over which the methane flux was computed", 
+                         "Maximum timestamp over which the methane flux was computed", 
                          
                          "Methane slope (flux) computed by a nonlinear regression based on one‐dimensional diffusion theory (Hutchinson & Mosier, 1981)", 
                          "Methane nonlinear model AIC value; indicative of the model's goodness of fit", 
@@ -122,7 +114,7 @@ dd$Definition <- c(      "Project name",
                          "Methane linear root mean square error; indicative of how well the model fits the data", 
          
                          "Methane flux estimate with a robust linear model; used in comparison with the linear flux_estimate, above, as a warning of possible influential outliers", 
-                         "Methane Rrobust linear model AIC value; indicative of the model's goodness of fit", 
+                         "Methane robust linear model AIC value; indicative of the model's goodness of fit", 
                          "Methane convergence; TRUE or FALSE", 
                          "Methane standard error of the robust linear model slope", 
                          "Methane root mean square error of robust linear fit; indicative of how well the model fits the data", 
@@ -130,38 +122,35 @@ dd$Definition <- c(      "Project name",
                          "Methane 3-term polynomial model AIC value; indicative of model's goodness of fit", 
                          "Methane R squared of the polynomial model; used in comparison with linear R squared, above, as a warning of possible data nonlinearity", 
                          "Methane root mean square error of polynomial fit; indicative of how well the model fits the data", 
-                         "Methane flux flag generated during QAQC", 
-         
+
+                         "Average timestamp over which the carbon dioxide flux was computed", 
+                         "Minimum timestamp over which the carbon dioxide flux was computed", 
+                         "Maximum timestamp over which the carbon dioxide flux was computed", 
+                         
                          "Carbon dioxide slope (flux) computed by a nonlinear regression based on one‐dimensional diffusion theory (Hutchinson & Mosier, 1981)", 
-                         "Carbon dioxide  nonlinear model AIC value; indicative of the model's goodness of fit", 
-                         "Carbon dioxide  Nonlinear model p-value; indicative of the likelihood that observed relationship is due to chance", 
-                         "Carbon dioxide  R squared of the nonlinear model", 
-                         "Carbon dioxide  Nonlinear root mean square error; indicative of how well the model fits the data", 
+                         "Carbon dioxide nonlinear model AIC value; indicative of the model's goodness of fit", 
+                         "Carbon dioxide Nonlinear model p-value; indicative of the likelihood that observed relationship is due to chance", 
+                         "Carbon dioxide R squared of the nonlinear model", 
+                         "Carbon dioxide Nonlinear root mean square error; indicative of how well the model fits the data", 
                          
-                         "Carbon dioxide  linear flux estimate", 
-                         "Carbon dioxide  linear model AIC value; indicative of the model's goodness of fit", 
-                         "Carbon dioxide  standard error of the linear model slope", 
-                         "Carbon dioxide  estimate of the linear model intercept", 
-                         "Carbon dioxide  standard error of the linear model intercept", 
-                         "Carbon dioxide  linear model p-value; indicative of the likelihood that observed relationship is due to chance", 
-                         "Carbon dioxide  R squared of the linear model", 
-                         "Carbon dioxide  linear root mean square error; indicative of how well the model fits the data", 
+                         "Carbon dioxide linear flux estimate", 
+                         "Carbon dioxide linear model AIC value; indicative of the model's goodness of fit", 
+                         "Carbon dioxide standard error of the linear model slope", 
+                         "Carbon dioxide estimate of the linear model intercept", 
+                         "Carbon dioxide standard error of the linear model intercept", 
+                         "Carbon dioxide linear model p-value; indicative of the likelihood that observed relationship is due to chance", 
+                         "Carbon dioxide R squared of the linear model", 
+                         "Carbon dioxide linear root mean square error; indicative of how well the model fits the data", 
          
-                         "Carbon dioxide  flux estimate with a robust linear model; used in comparison with the linear flux_estimate, above, as a warning of possible influential outliers", 
-                         "Carbon dioxide  robust linear model AIC value; indicative of the model's goodness of fit", 
-                         "Carbon dioxide  convergence; TRUE or FALSE", 
-                         "Carbon dioxide  standard error of the robust linear model slope", 
-                         "Carbon dioxide  root mean square error of robust linear fit; indicative of how well the model fits the data", 
+                         "Carbon dioxide flux estimate with a robust linear model; used in comparison with the linear flux_estimate, above, as a warning of possible influential outliers", 
+                         "Carbon dioxide robust linear model AIC value; indicative of the model's goodness of fit", 
+                         "Carbon dioxide convergence; TRUE or FALSE", 
+                         "Carbon dioxide standard error of the robust linear model slope", 
+                         "Carbon dioxide root mean square error of robust linear fit; indicative of how well the model fits the data", 
                          
-                         "Carbon dioxide  3-term polynomial model AIC value; indicative of model's goodness of fit", 
-                         "Carbon dioxide  R squared of the polynomial model; used in comparison with linear R squared, above, as a warning of possible data nonlinearity", 
-                         "Carbon dioxide  root mean square error of polynomial fit; indicative of how well the model fits the data", 
-                         "Carbon dioxide  flux flag generated during QAQC", 
-                         
-                         "Soil electrical conductivity value from Stevens HydraProbe (S/m)", 
-                         "Soil moisture value from Stevens HydraProbe (m3/m3)", 
-                         "Soil temperature value from Stevens HydraProbe (degrees Celsius)", 
-                         "Soil chamber air temperature used to calculate fluxes (degrees Celsius)")
+                         "Carbon dioxide 3-term polynomial model AIC value; indicative of model's goodness of fit", 
+                         "Carbon dioxide R squared of the polynomial model; used in comparison with linear R squared, above, as a warning of possible data nonlinearity", 
+                         "Carbon dioxide root mean square error of polynomial fit; indicative of how well the model fits the data")
 
 dd$Unit <- c(            "NA", 
                          "NA", 
@@ -172,7 +161,7 @@ dd$Unit <- c(            "NA",
                          "NA", 
                          "NA", 
                          "NA", 
-                         "NA", 
+
                          "NA", 
                          "NA", 
                          "NA", 
@@ -196,6 +185,9 @@ dd$Unit <- c(            "NA",
                          "NA", 
                          "NA", 
                          "NA", 
+
+                         "NA", 
+                         "NA", 
                          "NA", 
                          
                          "NA", 
@@ -226,28 +218,21 @@ dd$Unit <- c(            "NA",
                          
                          "NA", 
                          "NA", 
-                         "NA", 
-                         "NA", 
-                         
-                         "S/m", 
-                         "m^3/m^3", 
-                         "degrees Celsius", 
-                         "degrees Celsius")
+                         "NA")
 
 dd$Data_Type <- c(       "text", 
                          "text", 
-                         "text", 
                          "numeric", 
                          "numeric", 
                          "numeric", 
                          "text", 
                          "text", 
-                         "numeric",
+                         "text", 
                          "numeric", 
-                         
-                         "datetime", ##not sure if this is considered a data type? 
+
                          "datetime", 
                          "datetime", 
+                         "datetime", 
                          
                          "numeric", 
                          "numeric", 
@@ -273,8 +258,11 @@ dd$Data_Type <- c(       "text",
                          "numeric", 
                          "numeric", 
                          "numeric", 
-                         "text", 
-         
+
+                         "datetime", 
+                         "datetime", 
+                         "datetime", 
+                         
                          "numeric", 
                          "numeric", 
                          "numeric", 
@@ -296,12 +284,6 @@ dd$Data_Type <- c(       "text",
                          "numeric", 
                          "numeric", 
                          
-                         "numeric", 
-                         "numeric", 
-                         "numeric", 
-                         "text", 
-                         
-                         "numeric", 
                          "numeric", 
                          "numeric", 
                          "numeric")
@@ -316,81 +298,75 @@ dd$Instrument_ifapplicable <- c(
                          "NA", 
                          "NA", 
                          "NA", 
-                         "NA", 
-                         
-                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
-                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
-                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
-                         
-                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
-                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
-                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
-                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
-                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
-                         
-                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
-                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
-                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
-                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
-                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
-                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
-                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
-                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
-         
-                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
-                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
-                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
-                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
-                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
-                         
-                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
-                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
-                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
-                         "NA", 
-         
-                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
-                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
-                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
-                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
-                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
-         
-                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
-                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
-                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
-                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
-                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
-                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
-                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
-                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
-         
-                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
-                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
-                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
-                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
-                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
-                         
-                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
-                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
-                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
-                         "NA", 
-                         
-                         "HydraProbe (Stevens Water Monitoring Systems Inc.)", 
-                         "HydraProbe (Stevens Water Monitoring Systems Inc.)", 
-                         "HydraProbe (Stevens Water Monitoring Systems Inc.)", 
-                         "8200-01S Smart Chamber Thermistor (LI-COR)")
 
-dd$Method <- c(      
-                         "NA", 
-                         "NA", 
-                         "NA", 
-                         "NA", 
-                         "NA", 
-                         "NA", 
-                         "NA", 
-                         "NA", 
-                         "NA", 
-                         "NA", 
+                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
+                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
+                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
                          
+                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
+                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
+                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
+                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
+                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
+                         
+                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
+                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
+                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
+                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
+                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
+                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
+                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
+                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
+         
+                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
+                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
+                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
+                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
+                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
+                         
+                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
+                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
+                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
+
+                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
+                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
+                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
+         
+                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
+                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
+                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
+                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
+                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
+         
+                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
+                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
+                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
+                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
+                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
+                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
+                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
+                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
+         
+                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
+                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
+                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
+                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
+                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
+                         
+                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
+                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)", 
+                         "LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR)")
+
+dd$Method <- c(          "NA", 
+                         "NA", 
+                         "NA", 
+                         "NA", 
+                         "NA", 
+                         "NA", 
+                         "NA", 
+                         "NA", 
+                         "NA", 
+
                          "Calculated using fluxfinder R package (Wilson et al. 2024; doi: 10.1029/2024JG008208)", 
                          "Calculated using fluxfinder R package (Wilson et al. 2024; doi: 10.1029/2024JG008208)", 
                          "Calculated using fluxfinder R package (Wilson et al. 2024; doi: 10.1029/2024JG008208)", 
@@ -419,7 +395,10 @@ dd$Method <- c(
                          "Calculated using fluxfinder R package (Wilson et al. 2024; doi: 10.1029/2024JG008208)", 
                          "Calculated using fluxfinder R package (Wilson et al. 2024; doi: 10.1029/2024JG008208)", 
                          "Calculated using fluxfinder R package (Wilson et al. 2024; doi: 10.1029/2024JG008208)", 
-                         "NA", 
+
+                         "Calculated using fluxfinder R package (Wilson et al. 2024; doi: 10.1029/2024JG008208)", 
+                         "Calculated using fluxfinder R package (Wilson et al. 2024; doi: 10.1029/2024JG008208)", 
+                         "Calculated using fluxfinder R package (Wilson et al. 2024; doi: 10.1029/2024JG008208)", 
          
                          "Calculated using fluxfinder R package (Wilson et al. 2024; doi: 10.1029/2024JG008208)", 
                          "Calculated using fluxfinder R package (Wilson et al. 2024; doi: 10.1029/2024JG008208)", 
@@ -444,30 +423,21 @@ dd$Method <- c(
                          
                          "Calculated using fluxfinder R package (Wilson et al. 2024; doi: 10.1029/2024JG008208)", 
                          "Calculated using fluxfinder R package (Wilson et al. 2024; doi: 10.1029/2024JG008208)", 
-                         "Calculated using fluxfinder R package (Wilson et al. 2024; doi: 10.1029/2024JG008208)", 
-                         "NA", 
-                         
-                         "NA", 
-                         "NA", 
-                         "NA", 
-                         "NA")
+                         "Calculated using fluxfinder R package (Wilson et al. 2024; doi: 10.1029/2024JG008208)")
 
 #write out the data dictionary associated with the data:
 write.csv(dd, "Data package/dd.csv", row.names = FALSE)
-
-#write out data dictionary associated with the data to the main folder: 
-write.csv(dd, here("Soil_Fluxes/Synoptic_CB/","COMPASS_SynopticCB_Soil_Fluxes_DataDictionary.csv"), row.names = FALSE)
 
 ```
 
 
 ## Create flmd file
-```{#r create flmd}
+```{r create flmd}
 
 files  = list.files("Data package")
 files
 
-files = c("COMPASS_SynopticCB_Soil_Fluxes_2022.csv", "COMPASS_SynopticCB_Soil_Fluxes_2023.csv", "COMPASS_SynopticCB_Soil_Fluxes_2024.csv", "COMPASS_SynopticCB_Soil_Fluxes_2025.csv", "COMPASS_SynopticCB_Soil_Fluxes_2026.csv", "dd.csv")
+files = c("COMPASS_TEMPEST_Autochamber_Soil_Fluxes_2024_Event.csv", "dd.csv")
 
 flmd <- data.frame(file_name = files)
 flmd
@@ -482,32 +452,16 @@ flmd$notes <- ""
 
 #add information about each line:
 
-flmd$file_description <-  c("Soil flux data taken from COMPASS synoptic sites in 2022",
-                            "Soil flux data taken from COMPASS synoptic sites in 2023",
-                            "Soil flux data taken from COMPASS synoptic sites in 2024",
-                            "Soil flux data taken from COMPASS synoptic sites in 2025",
-                            "Soil flux data taken from COMPASS synoptic sites in 2026",
-                            "Data dictionary file for annual soil flux data files describing each column in the dataset")
+flmd$file_description <-  c("Soil flux autochamber data taken from COMPASS TEMPEST site around 2024 flooding even",
+                            "Data dictionary file for soil flux autochamber data files describing each column in the dataset")
 
 flmd$data_orientation <-  c("horizontal",
-                            "horizontal",
-                            "horizontal",
-                            "horizontal",
-                            "horizontal",
                             "horizontal")
 
 flmd$header_rows <-   c("1",
-                        "1",
-                        "1",
-                        "1",
-                        "1",
                         "1")
 
 flmd$column_or_row_name_position <- c("1",
-                                      "1",
-                                      "1",
-                                      "1",
-                                      "1",
                                       "1")
 
 
@@ -518,45 +472,39 @@ write.csv(flmd, "Data package/flmd.csv", row.names = FALSE)
 
 
 ## Create site list
-```{#r create site list}
+```{r create site list}
 
 ##Description, Latitude, Longitude
 
-MSM <- data.frame(
-  Description = "Moneystump Swamp (MSM); one of the COMPASS-FME synoptic sites located in the Blackwater National Wildlife Refuge along the mesohaline Beaverdam Creek. This synoptic site consists of three plots: upland ('UP'; located at 38.4315N, 76.2267W), transition ('TR'; 38.4310N, 76.2277W), and wetland ('WC'; 38.4308N, 76.2286W). The site was established in June 2022. The transect spans a coastal loblolly pine forest and a mesohaline marsh dominated by Spartina and Distichlis.", 
-  Latitude = "38.4310 degrees", 
-  Longitude = "-76.2277 degrees")
+Control <- data.frame(
+  Description = "Control Plot at the TEMPEST experimental site. The TEMPEST experiment is in a mid- to late-successional (~80 years old) temperate, deciduous coastal forest.", 
+  Latitude = "38.8747 degrees", 
+  Longitude = "-76.5519 degrees")
 
-SWH <- data.frame(
-  Description = "Sweet Hall Marsh (SWH); one of the COMPASS-FME synoptic sites located along the tidal fresh Pamunkey River, one of the two tributaries of the York River in Virginia, USA. This COMPASS-FME synoptic site consists of four plots: upland ('UP'; located at 37.5708N, 76.8954W), swamp ('SWAMP'; located at 37.57069N, 76.8957W), transition ('TR'; 37.56883N, 76.8964W), and wetland ('WC'; 37.56659N, 76.8970W). The synoptic site was established in June 2023. The transect spans a temperate, deciduous coastal forest, a forested swamp, and a tidal freshwater wetland dominated by peltandra, wild rice, and other species. This site is also identified as a Chesapeake Bay National Research Reserve site.", 
-  Latitude = "37.56883 degrees", 
-  Longitude = "-76.8964 degrees")
+Freshwater <- data.frame(
+  Description = "Freshwater Plot at the TEMPEST experimental site. The TEMPEST experiment is in a mid- to late-successional (~80 years old) temperate, deciduous coastal forest.", 
+  Latitude = "38.87403 degrees", 
+  Longitude = "-76.5516 degrees")
 
-GCW <- data.frame(
-  Description = "Global Change Research Wetland (GCW); one of the COMPASS-FME synoptic sites, and has three plots: upland ('UP'; located at 38.8741N, 76.5522W), transition ('TR'; 38.8745, 76.5515W), and wetland ('WC'; 38.8750N, 76.5500W). Note that this site overlaps spatially with the TEMPEST (TMP) plots; the upland portion of the transect overlaps with the TEMPEST experiment control plot. This transect spans a mid- to late-successional (~80 years old) temperate, deciduous coastal forest and a mesohaline marsh along the Rhode River in Edgewater, MD.",
-  Latitude = "38.8745 degrees", 
-  Longitude = "-76.5515 degrees")
+Saltwater <- data.frame(
+  Description = "Saltwater Plot at the TEMPEST experimental site. The TEMPEST experiment is in a mid- to late-successional (~80 years old) temperate, deciduous coastal forest.",
+  Latitude = "38.8744 degrees", 
+  Longitude = "-76.5525 degrees")
 
-GWI <- data.frame(
-  Description = "Goodwin Islands (GWI); one of the COMPASS-FME synoptic sites, located along the polyhaline mouth of the York River, and has three plots: upland ('UP'; located at 37.2192N, 76.4087W), transition ('TR'; 37.2194N, 76.4092W), and wetland ('WC'; 37.2189N, 76.4101W). The site was established in June 2022. The transect spans a coastal loblolly pine forest, a transitional forest with a substantial phragmites stand, and a marsh dominated by Spartina and Distichlis. This site is also identified as a Chesapeake Bay National Research Reserve site.", 
-  Latitude = "37.2194 degrees", 
-  Longitude = "-76.4092 degrees")
-
-site_list = bind_rows(MSM, SWH, GCW, GWI)
+site_list = bind_rows(Control, Freshwater, Saltwater)
 
 #write out the site list associated with the data:
 write.csv(site_list, "Data package/site_list.csv", row.names = FALSE)
 
-
 ```
 
 
-## Data Description
-```{#r data description}
+## Data Description - NEED TO CHECK!
+```{r data description}
 
 #Create a text file that has the description of the data - This ideally should match the text that is in the data READ.ME 
 
-datadescription <- "These data are trace gas (methane and carbon dioxide) fluxes collected from dedicated collars at the COMPASS (Coastal Observations, Mechanisms, and Predictions Across Systems and Scales) 'synoptic' sites in the Chesapeake Bay region: Global Change Research Wetland (GCW), Goodwin Islands (GWI), Moneystump (MSM), and Sweet Hall (SWH). These sites have space for time transects spanning coastal upland forest (UP), coastal upland forest transitioning to wetland (TR), and wetland (WC) plots. The Sweet Hall Marsh site also has a forested swamp as part of its transect (SWAMP) in between the UP and TR. Dedicated PVC soil flux collars were installed in 2022, five in each upland and transition zone, except for SWH which was installed in 2023 and where the TR has 10 collars installed to cover heterogeneous topography. Vegetation was removed from the soil collar prior to sampling to allow for measurements of soil fluxes. Fluxes were measured twice at each location for 1-2 minutes, monthly during the growing season from about May to November for two years at each site, then measurement frequency was decreased to every other month beginning in May and ending in November. Gas concentrations (methane and carbon dioxide) were measured with a LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR) attached to a Smart Chamber (LI-COR), and fluxes were estimated using the fluxfinder R package (Wilson et al., 2024)."
+datadescription <- "These data are measurements of porewater and source water samples collected in 2022-2025 from the COMPASS Terrestrial Ecosystem Manipulation to Probe the Effects of Storm Treatments (TEMPEST) site in the Chesapeake Bay region. This manipulative, ecosystem-scale TEMPEST experiment addresses the potential for freshwater and estuarine-water disturbance events to alter tree function, species composition, and ecosystem processes in a deciduous coastal forest in MD, USA. The experiment uses a large-unit (2000 m2), un-replicated experimental design, with three 50 m × 40 m plots serving as control, freshwater, and saltwater treatments. In addition, the TEMPESTX soil exclusion experiment was established in ? to manipulate belowground biodiversity by installing 16 1-m2 soil biotic exclusion sub-plots in each TEMPEST plot as one of four treatments: (1) +bacteria/archaea, +fungi, +rhizosphere (control, no mesh/trenching); (2) +bacteria/archaea, +fungi, +rhizosphere (control, trenched with permeable mesh to assess trenching disturbance effect); (3) +bacteria/archaea, +fungi, -rhizosphere (45 µm mesh, 1m deep trench); (4) +bacteria/archaea, -fungi, -rhizosphere (1 µm mesh, 1m deep trench). Four to five collars autochamber soil collars (LICOR) were placed in each TEMPESTX treatment in each TEMPEST plot. For the 2024 TEMPEST event (June 9-10, 2024), soil fluxes in each collar were measured every hour from a week before to a week after the event (June 2-22, 2024). Gas concentrations (methane and carbon dioxide) were measured with a LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR) attached to an LI-8100A Automated Soil CO2 Flux System (LI-COR) with the 8100-104 Opaque Long-Term Chamber (LI-COR). Fluxes were estimated using the fluxfinder R package (Wilson et al., 2024)."
 
 
 #write to a text file 
@@ -570,7 +518,7 @@ writeLines(datadescription, "Data package/SynopticCB_Redox_ESSDIVE_DataDescripti
 
 #Create a text file that has the keywords for the data 
 
-keywords <- "trace gas fluxes, trace gases, terrestrial-aquatic-interface, soil"
+keywords <- "trace gas fluxes, trace gases, soil"
 
 
 #write to a text file 
