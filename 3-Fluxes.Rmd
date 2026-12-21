@@ -202,7 +202,7 @@ dates_to_process <- md_all %>%
   unique()
 # TESTING ONLY -- do just one date
 # Comment this out for real use!
-dates_to_process <- ymd("2024-06-01") 
+dates_to_process <- ymd("2024-06-10") 
 ```
 
 There are `r length(dates_to_process)` dates to process.
