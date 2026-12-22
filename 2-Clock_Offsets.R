@@ -19,7 +19,7 @@ library(arrow)
 
 MSMT_LENGTH <- 90
 
-DATE_TO_PROCESS <- ymd("2026-06-09")
+DATE_TO_PROCESS <- ymd("2024-06-28")
 
 source("utilities.R")
 
@@ -35,7 +35,7 @@ message("Available instruments to match: ",
 
 RAW_DIR <- "Raw_Data/"
 PROCESSED_DIR <- "Processed_Data"
-GRAPH_DIR <- "Processed_Data/offset_graphs"
+GRAPH_DIR <- "Processed_Data"
 
 PROCESSED_FILE_FINAL <-
     file.path(PROCESSED_DIR, "SoilFluxes_8100_Metadata_processed_final.parquet")
@@ -45,10 +45,10 @@ PLOT_OFFSET_FILE <- file.path(PROCESSED_DIR, "offsets-plot-specific.csv")
 if(file.exists(PLOT_OFFSET_FILE)) {
     message("Reading ", PLOT_OFFSET_FILE)
     plot_offsets <- read_csv(PLOT_OFFSET_FILE, col_types = cols(
-      Date = col_date(format = "%m/%d/%Y"), 
-      Instrument = col_character(), 
-      Plot = col_character(), 
-      Clock_offset = col_double(), 
+      Date = col_date(),
+      Instrument = col_character(),
+      Plot = col_character(),
+      Clock_offset = col_double(),
       Offset_type = col_character()))
 } else {
     message("Creating new ", PLOT_OFFSET_FILE)
@@ -59,9 +59,9 @@ COLLAR_OFFSET_FILE <- file.path(PROCESSED_DIR, "offsets-collar-specific.csv")
 if(file.exists(COLLAR_OFFSET_FILE)) {
     message("Reading ", COLLAR_OFFSET_FILE)
     collar_specific_offsets <- read_csv(COLLAR_OFFSET_FILE, col_types = cols(
-      Date = col_date(format = "%m/%d/%Y"), 
-      Instrument = col_character(), 
-      label = col_character(), 
+      Date = col_date(),
+      Instrument = col_character(),
+      label = col_character(),
       collar_offset = col_double()))
 } else {
     message("Creating new ", COLLAR_OFFSET_FILE)
@@ -401,5 +401,3 @@ for(ins in ins_table_rows) {
     } # for pl
 
 } # for ins
-
-message("All done")
