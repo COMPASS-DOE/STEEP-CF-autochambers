@@ -19,7 +19,7 @@ library(arrow)
 
 MSMT_LENGTH <- 90
 
-DATE_TO_PROCESS <- ymd("2024-07-15")
+DATE_TO_PROCESS <- ymd("2024-10-15")
 
 source("utilities.R")
 
