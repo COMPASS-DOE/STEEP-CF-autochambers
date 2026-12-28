@@ -202,7 +202,7 @@ dates_to_process <- md_all %>%
   unique()
 # TESTING ONLY -- do just one date
 # Comment this out for real use!
-dates_to_process <- ymd("2024-07-14") 
+dates_to_process <- ymd("2024-08-14") 
 ```
 
 There are `r length(dates_to_process)` dates to process.
@@ -299,6 +299,7 @@ for(i in seq_along(dates_to_process)) {
 
     success_count <- 0
     for(msmt in seq_len(nrow(md_this_offsets))) {
+        # msmt = 101
         this_mdrow <- md_this_offsets$metadata_row[msmt]
         this_start <- md_this_offsets$start_time[msmt]
         this_offset <- md_this_offsets$final_clock_offset[msmt]
@@ -313,10 +314,22 @@ for(i in seq_along(dates_to_process)) {
         # Find the air temperature corresponding to these data
         this_tair <- wx_thisyear$Value_MAC[which.min(abs(this_start - wx_thisyear$TIMESTAMP))]
         
+        
         # Find the relevant 7810 data
         this_78x0data <- isolate_78x0_data(li78x0dat, this_ins, this_plot, 
                                            this_start, this_offset,
-                                           this_vol, this_tair, this_pressure)
+                                           this_vol, this_tair, this_pressure) 
+        
+        ##Added this
+        if (this_ins == "LI7810") {
+            this_78x0data <- this_78x0data %>%
+                filter(!is.na(CO2_umol_m2) | !is.na(CH4_nmol_m2))
+            
+            } else if (this_ins == "LI7820") {
+                this_78x0data <- this_78x0data %>%
+                    filter(!is.na(N2O_nmol_m2))
+                }
+        
         
         if(nrow(this_78x0data) == 0) {
             message(paste0("\tno", this_ins, "data available at ", this_start))
