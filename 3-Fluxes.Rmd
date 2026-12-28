@@ -202,7 +202,7 @@ dates_to_process <- md_all %>%
   unique()
 # TESTING ONLY -- do just one date
 # Comment this out for real use!
-dates_to_process <- ymd("2024-08-14") 
+# dates_to_process <- ymd("2024-08-09") 
 ```
 
 There are `r length(dates_to_process)` dates to process.
@@ -225,8 +225,8 @@ for(i in seq_along(dates_to_process)) {
     n2o_fluxes <- list()
     
     for(ins in c("LI7810", "LI7820")) {
-    this_ins <- "LI7810"
-    # this_ins <- ins
+    # this_ins <- "LI7810"
+    this_ins <- ins
     success_count <- 0
     
     # Read the day-specific file prepared by script 1
